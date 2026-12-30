@@ -33,6 +33,7 @@
   <include file="armor_assets.xml" />
   <include file="targets.xml" />
   <include file="outpost.xml" />
+  <include file="new_armor.xml" />
   <include file="rune.xml" />
   <sensor>
     <jointpos name="gimbal_yaw_angle" joint="yaw_joint"/>

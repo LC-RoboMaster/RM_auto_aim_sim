@@ -1,0 +1,74 @@
+<mujoco model="new_four_plate_target">
+  <!--
+    RM 2027 dot-matrix armor module (new four-plate robot target).
+    Official dimensions (制作规范手册 V1.1.0 20261230, 图 3-16):
+      body 135 x 125 mm (chamfer 7.5 mm), 141 mm across side lugs, 136 mm total height with top clips;
+      inner bezel opening 111 x 96 mm (chamfer 5 mm -> 101 / 86 mm flats), screen recessed 2.5 mm.
+    Official LED patterns (附录 3): outer ring 64 LEDs + robot number digit (1 / 3 / 4 / 7).
+    Local frame of new_armor_0..3 matches armor_0..3: +X outward face normal, +Y viewer right, +Z up.
+    All 4 plates display the SAME robot number; NewArmorTarget toggles one of the 4 unique LED
+    materials visible (others alpha=0, emission=0) so colour/digit switches need no recompile.
+    Collision uses only the thin box hitboxes new_armor_hitbox_0..3 (same 135 x 125 mm size as old armor).
+  -->
+  <asset>
+    <mesh name="new_armor_housing" file="new_armor/new_armor_housing.obj" />
+    <mesh name="new_armor_screen" file="new_armor/new_armor_screen.obj" />
+    <mesh name="new_armor_leds_1" file="new_armor/new_armor_leds_1.obj" />
+    <mesh name="new_armor_leds_3" file="new_armor/new_armor_leds_3.obj" />
+    <mesh name="new_armor_leds_4" file="new_armor/new_armor_leds_4.obj" />
+    <mesh name="new_armor_leds_7" file="new_armor/new_armor_leds_7.obj" />
+    <material name="new_armor_body" rgba="0.09 0.09 0.10 1" specular="0.25" emission="0" />
+    <material name="new_armor_panel" rgba="0.015 0.015 0.02 1" specular="0.08" emission="0" />
+    <material name="new_armor_led_1" rgba="0 0 0 0" emission="0" specular="0" />
+    <material name="new_armor_led_3" rgba="0.02 0.12 1 1" emission="1" specular="0" />
+    <material name="new_armor_led_4" rgba="0 0 0 0" emission="0" specular="0" />
+    <material name="new_armor_led_7" rgba="0 0 0 0" emission="0" specular="0" />
+  </asset>
+  <worldbody>
+    <body name="new_armor_center" mocap="true" pos="-2 0 0">
+      <body name="new_armor_rotor">
+        <joint name="new_armor_spin" type="hinge" axis="0 0 1" limited="false" damping="0" />
+        <body name="new_armor_0" pos="0.2 0 0.8">
+          <inertial pos="0 0 0" mass=".1" diaginertia=".0004 .0002 .0003" />
+          <geom name="new_armor_0_housing" type="mesh" mesh="new_armor_housing" material="new_armor_body" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_0_screen" type="mesh" mesh="new_armor_screen" material="new_armor_panel" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_0_led_1" type="mesh" mesh="new_armor_leds_1" material="new_armor_led_1" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_0_led_3" type="mesh" mesh="new_armor_leds_3" material="new_armor_led_3" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_0_led_4" type="mesh" mesh="new_armor_leds_4" material="new_armor_led_4" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_0_led_7" type="mesh" mesh="new_armor_leds_7" material="new_armor_led_7" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_hitbox_0" type="box" pos=".004 0 0" size=".012 .0675 .0625" contype="1" conaffinity="2" group="3" rgba="0 0 0 0" solref=".002 1" friction=".3 .005 .0001" />
+        </body>
+        <body name="new_armor_1" pos="0 0.2 0.8">
+          <inertial pos="0 0 0" mass=".1" diaginertia=".0004 .0002 .0003" />
+          <geom name="new_armor_1_housing" type="mesh" mesh="new_armor_housing" material="new_armor_body" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_1_screen" type="mesh" mesh="new_armor_screen" material="new_armor_panel" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_1_led_1" type="mesh" mesh="new_armor_leds_1" material="new_armor_led_1" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_1_led_3" type="mesh" mesh="new_armor_leds_3" material="new_armor_led_3" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_1_led_4" type="mesh" mesh="new_armor_leds_4" material="new_armor_led_4" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_1_led_7" type="mesh" mesh="new_armor_leds_7" material="new_armor_led_7" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_hitbox_1" type="box" pos=".004 0 0" size=".012 .0675 .0625" contype="1" conaffinity="2" group="3" rgba="0 0 0 0" solref=".002 1" friction=".3 .005 .0001" />
+        </body>
+        <body name="new_armor_2" pos="-0.2 0 0.8">
+          <inertial pos="0 0 0" mass=".1" diaginertia=".0004 .0002 .0003" />
+          <geom name="new_armor_2_housing" type="mesh" mesh="new_armor_housing" material="new_armor_body" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_2_screen" type="mesh" mesh="new_armor_screen" material="new_armor_panel" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_2_led_1" type="mesh" mesh="new_armor_leds_1" material="new_armor_led_1" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_2_led_3" type="mesh" mesh="new_armor_leds_3" material="new_armor_led_3" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_2_led_4" type="mesh" mesh="new_armor_leds_4" material="new_armor_led_4" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_2_led_7" type="mesh" mesh="new_armor_leds_7" material="new_armor_led_7" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_hitbox_2" type="box" pos=".004 0 0" size=".012 .0675 .0625" contype="1" conaffinity="2" group="3" rgba="0 0 0 0" solref=".002 1" friction=".3 .005 .0001" />
+        </body>
+        <body name="new_armor_3" pos="0 -0.2 0.8">
+          <inertial pos="0 0 0" mass=".1" diaginertia=".0004 .0002 .0003" />
+          <geom name="new_armor_3_housing" type="mesh" mesh="new_armor_housing" material="new_armor_body" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_3_screen" type="mesh" mesh="new_armor_screen" material="new_armor_panel" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_3_led_1" type="mesh" mesh="new_armor_leds_1" material="new_armor_led_1" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_3_led_3" type="mesh" mesh="new_armor_leds_3" material="new_armor_led_3" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_3_led_4" type="mesh" mesh="new_armor_leds_4" material="new_armor_led_4" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_3_led_7" type="mesh" mesh="new_armor_leds_7" material="new_armor_led_7" pos="0 0 0" contype="0" conaffinity="0" group="2" />
+          <geom name="new_armor_hitbox_3" type="box" pos=".004 0 0" size=".012 .0675 .0625" contype="1" conaffinity="2" group="3" rgba="0 0 0 0" solref=".002 1" friction=".3 .005 .0001" />
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>
