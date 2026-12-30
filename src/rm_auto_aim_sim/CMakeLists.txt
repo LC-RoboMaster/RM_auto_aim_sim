@@ -118,7 +118,7 @@ if(BUILD_TESTING)
   add_test(NAME bounded_camera_publication COMMAND aim_publisher_tests)
   set_tests_properties(bounded_camera_publication PROPERTIES TIMEOUT 10)
   add_library(aim_render_probe SHARED tests/render_probe.cpp tests/async_render_probe.cpp
-    tests/camera_benchmark.cpp tests/outpost_render_probe.cpp)
+    tests/camera_benchmark.cpp tests/outpost_render_probe.cpp tests/new_armor_render_probe.cpp)
   target_link_libraries(aim_render_probe PRIVATE aim_camera)
 endif()
 if(ENABLE_ROS2)

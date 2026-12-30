@@ -49,11 +49,21 @@ if result == 0:
     library.RunRuneRenderProbe.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
     library.RunRuneRenderProbe.restype = ctypes.c_int
     result = library.RunRuneRenderProbe(os.fsencode(args.config), os.fsencode(rune_dir))
+if result == 0:
+    # New RM 2027 dot-matrix four-plate module: digits 1/3/4/7, red/blue, HDR bloom,
+    # runtime enable/disable; PNG previews written to camera_test.ppm.new_armor/.
+    new_dir = args.output + ".new_armor"
+    library.RunNewArmorRenderProbe.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+    library.RunNewArmorRenderProbe.restype = ctypes.c_int
+    result = library.RunNewArmorRenderProbe(os.fsencode(args.config), os.fsencode(new_dir))
 # Preview images for a browser without adding a runtime image dependency.
 sources = list(Path(args.output).parent.glob(Path(args.output).name + "*.ppm"))
 rune_dir = Path(args.output + ".rune")
 if rune_dir.is_dir():
     sources += sorted(rune_dir.glob("*.ppm"))
+new_dir = Path(args.output + ".new_armor")
+if new_dir.is_dir():
+    sources += sorted(new_dir.glob("*.ppm"))
 for source in sources:
     magic, dimensions, maximum, pixels = source.read_bytes().split(b"\n", 3)
     width, height = (int(value) for value in dimensions.split())

@@ -25,13 +25,13 @@ int mode_ui = 0, view_ui = 0, direction_ui = 0, plots_ui = 1;
 // source of truth; every section/item access in this file goes through these constants so
 // inserting an item cannot silently shift another panel's handler.
 // Section order: 0 AUTO AIM LAB, 1 POWER RUNE (5 ARMS), 2 ARMOR (4 PLATES),
-// 3 OUTPOST (3 PLATES), 4 CAMERA / LIGHT, 5 HIT STATISTICS, 6 PERFORMANCE.
-// POWER RUNE sits directly below AUTO AIM LAB so its controls are visible at launch in
-// Gimbal view (the rune is the default scene subject; ARMOR/OUTPOST follow below).
+// 3 NEW ARMOR (4 PLATES), 4 OUTPOST (3 PLATES), 5 CAMERA / LIGHT, 6 HIT STATISTICS,
+// 7 PERFORMANCE. All accesses use the section variables below, never literal indices.
 constexpr int kControlSection = 0, kRuneSection = 1, kTargetSection = 2,
-              kOutpostSection = 3, kCameraSection = 4, kStatsSection = 5,
-              kPerformanceSection = 6;
-int control_section = -1, target_section = -1, outpost_section = -1, rune_section = -1;
+              kNewTargetSection = 3, kOutpostSection = 4, kCameraSection = 5,
+              kStatsSection = 6, kPerformanceSection = 7;
+int control_section = -1, target_section = -1, new_target_section = -1, outpost_section = -1,
+    rune_section = -1;
 int camera_section = -1, stats_section = -1, performance_section = -1;
 // AUTO AIM LAB
 constexpr int kControlModeItem = 0;
@@ -44,6 +44,11 @@ constexpr int kTargetGeometryItem = 9;
 constexpr int kTargetNormalUpItem = 10;
 constexpr int kTargetHeadingItem = 12;
 constexpr int kTargetEnabledItem = 13;
+// NEW ARMOR (4 PLATES)
+constexpr int kNewTargetResetHeadingItem = 9;
+constexpr int kNewTargetGeometryItem = 10;
+constexpr int kNewTargetHeadingItem = 13;
+constexpr int kNewTargetEnabledItem = 14;
 // OUTPOST (3 PLATES)
 constexpr int kOutpostResetHeadingItem = 9;
 constexpr int kOutpostHeadingItem = 11;
@@ -89,6 +94,7 @@ constexpr int kStatsShowChartsItem = 4;
 constexpr int kStatsOutpostItem = 5;
 constexpr int kStatsRuneHitsItem = 6;
 constexpr int kStatsRuneArmsItem = 7;
+constexpr int kStatsNewArmorItem = 8;
 // PERFORMANCE
 constexpr int kPerfCameraItem = 0;
 constexpr int kPerfStagesItem = 1;
@@ -97,9 +103,12 @@ constexpr int kPerfProcessItem = 3;
 constexpr int kPerfShowPlotsItem = 4;
 int performance_plots_ui = 0;
 TargetSettings target_ui, outpost_ui;
+NewArmorSettings new_target_ui;
 RuneSettings rune_ui;
 // Runtime module switches (the "Enabled" checkbox at the bottom of each target panel).
-int target_enabled_ui = 1, outpost_enabled_ui = 0, rune_enabled_ui = 0;
+int target_enabled_ui = 1, outpost_enabled_ui = 0, rune_enabled_ui = 0, new_target_enabled_ui = 0;
+int new_number_ui = 2, new_direction_ui = 0;
+double new_speed_ui = 0, new_armor_tilt_ui = 15;
 // POWER RUNE widgets that translate to RuneSettings fields (center/color/whiteness bind
 // directly). Direction is explicit: 0 = CW (-1), 1 = CCW (+1), never "random". The position
 // sliders are relative to the gimbal base: distance = center.x - base.x, lateral =
@@ -236,10 +245,42 @@ void RestoreCameraLook(mujoco::Simulate* sim) {
     engine->Rune()->SetLightWhiteness(config.rune_light_whiteness);
     rune_ui.light_whiteness = config.rune_light_whiteness;
   }
+  if (engine->NewArmor()) {
+    engine->NewArmor()->SetLightWhiteness(config.new_armor_light_whiteness);
+    new_target_ui.light_whiteness = config.new_armor_light_whiteness;
+    if (new_target_section >= 0)
+      mjui_update(new_target_section, -1, &sim->ui1, &sim->uistate,
+                  &sim->platform_ui->mjr_context());
+  }
   if (sensor)
     sensor->SetRendering(shader_ui != 0, shadows_ui != 0, exposure_ui,
                          bloom_ui, lamp_intensity_ui);
   Error(sim, "YAML camera look restored");
+}
+
+// ---------------------------------------------------------------------------
+// NEW ARMOR (4 PLATES) helpers
+// ---------------------------------------------------------------------------
+int NumberIndexFromValue(int number) {
+  switch (number) {
+    case 1: return 0;
+    case 3: return 1;
+    case 4: return 2;
+    case 7: return 3;
+    default: return 1;  // 3 (infantry) fallback
+  }
+}
+int NumberValueFromIndex(int index) {
+  constexpr int kNumbers[4] = {1, 3, 4, 7};
+  return index >= 0 && index < 4 ? kNumbers[index] : 3;
+}
+void SyncNewTargetUiFromSettings() {
+  if (engine && engine->NewArmor()) new_target_ui = engine->NewArmor()->Settings();
+  new_target_enabled_ui = engine && engine->NewArmor() && engine->NewArmor()->Enabled() ? 1 : 0;
+  new_number_ui = NumberIndexFromValue(new_target_ui.number);
+  new_speed_ui = std::abs(new_target_ui.angular_speed);
+  new_direction_ui = new_target_ui.angular_speed < 0 ? 1 : 0;
+  new_armor_tilt_ui = new_target_ui.tilt * 180.0 / mjPI;
 }
 
 // ---------------------------------------------------------------------------
@@ -393,7 +434,9 @@ void AddViewerMenu(mujoco::Simulate* sim) {
     mjv_defaultFreeCamera(engine->Model(), &saved_free_camera);
   if (engine->Target()) target_ui = engine->Target()->Settings();
   if (engine->Outpost()) outpost_ui = engine->Outpost()->Settings();
+  if (engine->NewArmor()) new_target_ui = engine->NewArmor()->Settings();
   if (engine->Rune()) rune_ui = engine->Rune()->Settings();
+  SyncNewTargetUiFromSettings();
   SyncRuneUiFromSettings();
   target_enabled_ui = engine->Target() && engine->Target()->Enabled() ? 1 : 0;
   outpost_enabled_ui = engine->Outpost() && engine->Outpost()->Enabled() ? 1 : 0;
@@ -460,6 +503,7 @@ void AddViewerMenu(mujoco::Simulate* sim) {
   sim->ui1.nsect = 0;
   control_section = kControlSection;
   target_section = kTargetSection;
+  new_target_section = kNewTargetSection;
   outpost_section = kOutpostSection;
   rune_section = kRuneSection;
   camera_section = kCameraSection;
@@ -507,6 +551,22 @@ void AddViewerMenu(mujoco::Simulate* sim) {
       {mjITEM_SLIDERNUM, "LED white mix", 1, &lamp_white_ui, "0 1"},
       {mjITEM_EDITNUM, "Heading [rad]", 1, &target_ui.angle, "1"},
       {mjITEM_CHECKINT, "Enabled", 1, &target_enabled_ui},
+      {mjITEM_SECTION, "NEW ARMOR (4 PLATES)", 1},
+      {mjITEM_EDITNUM, "Center XYZ [m]", 1, new_target_ui.center.data(), "3"},
+      {mjITEM_SLIDERNUM, "r1 [m]", 1, &new_target_ui.r1, "0.08 5"},
+      {mjITEM_SLIDERNUM, "r2 [m]", 1, &new_target_ui.r2, "0.08 5"},
+      {mjITEM_SLIDERNUM, "h1 [m]", 1, &new_target_ui.h1, "0.08 5"},
+      {mjITEM_SLIDERNUM, "h2 [m]", 1, &new_target_ui.h2, "0.08 5"},
+      {mjITEM_SELECT, "Color", 1, &new_target_ui.color, "Red\nBlue"},
+      {mjITEM_SELECT, "Number", 1, &new_number_ui, "1\n3\n4\n7"},
+      {mjITEM_SLIDERNUM, "Speed [rad/s]", 1, &new_speed_ui, "0 30"},
+      {mjITEM_SELECT, "Direction", 1, &new_direction_ui, "CCW (+Z)\nCW (-Z)"},
+      {mjITEM_BUTTON, "Reset heading", 1},
+      {mjITEM_STATIC, "Geometry", 1, nullptr, "Pairs: 0,2 / 1,3\nZ + h1/h2 [m]\nNormal up 15 deg"},
+      {mjITEM_SLIDERNUM, "Normal up [deg]", 1, &new_armor_tilt_ui, "-60 60"},
+      {mjITEM_SLIDERNUM, "LED white mix", 1, &new_target_ui.light_whiteness, "0 1"},
+      {mjITEM_EDITNUM, "Heading [rad]", 1, &new_target_ui.angle, "1"},
+      {mjITEM_CHECKINT, "Enabled", 1, &new_target_enabled_ui},
       {mjITEM_SECTION, "OUTPOST (3 PLATES)", 1},
       {mjITEM_EDITNUM, "Center XYZ [m]", 1, outpost_ui.center.data(), "3"},
       {mjITEM_SLIDERNUM, "Diameter [m]", 1, &outpost_diameter_ui, "0.16 10"},
@@ -548,6 +608,7 @@ void AddViewerMenu(mujoco::Simulate* sim) {
       {mjITEM_STATIC, "Outpost 0/1/2", 1, nullptr, "0 / 0 / 0"},
       {mjITEM_STATIC, "Rune hits / rate", 1, nullptr, "Hits 0  rate 0.0%\nContacts 0  rej 0"},
       {mjITEM_STATIC, "Rune arms 0-4", 1, nullptr, "0 / 0 / 0 / 0 / 0"},
+      {mjITEM_STATIC, "New armor 0/1/2/3", 1, nullptr, "0 / 0 / 0 / 0"},
       {mjITEM_SECTION, "PERFORMANCE", 1},
       {mjITEM_STATIC, "Camera", 1, nullptr, "Publish FPS 0\nCapture FPS 0\nLatency 0 ms\nGPU drops 0\nPublish drops 0"},
       {mjITEM_STATIC, "Stages", 1, nullptr, "Snapshot 0 ms\nScene 0 ms\nGPU render 0 ms\nRender submit 0 ms"},
@@ -558,8 +619,9 @@ void AddViewerMenu(mujoco::Simulate* sim) {
   mjui_add(&sim->ui1, definition);
   // All three target modules are compiled in and toggled live from their panels. Only a
   // scene that does not contain the corresponding bodies has nothing to control, so grey it out.
-  for (int section : {target_section, outpost_section, rune_section}) {
+  for (int section : {target_section, new_target_section, outpost_section, rune_section}) {
     if ((section == target_section && engine->Target()) ||
+        (section == new_target_section && engine->NewArmor()) ||
         (section == outpost_section && engine->Outpost()) ||
         (section == rune_section && engine->Rune())) continue;
     auto& group = sim->ui1.sect[section];
@@ -574,6 +636,8 @@ void AddViewerMenu(mujoco::Simulate* sim) {
   sim->opt.geomgroup[3] = 0;
   std::snprintf(sim->ui1.sect[target_section].item[kTargetGeometryItem].multi.name[2], mjMAXUINAME,
                 "Normal up %.1f deg", target_ui.tilt * 180.0 / mjPI);
+  std::snprintf(sim->ui1.sect[new_target_section].item[kNewTargetGeometryItem].multi.name[2],
+                mjMAXUINAME, "Normal up %.1f deg", new_target_ui.tilt * 180.0 / mjPI);
   ChangeView(sim, false);
 }
 
@@ -598,6 +662,20 @@ bool HandleViewerMenu(mujoco::Simulate* sim, const mjuiItem* item) {
       std::snprintf(sim->ui1.sect[target_section].item[kTargetGeometryItem].multi.name[2],
                     mjMAXUINAME,
                     "Normal up %.1f deg", armor_tilt_ui);
+    } else if (item->sectionid == new_target_section && engine->NewArmor()) {
+      if (item->itemid == kNewTargetEnabledItem)
+        engine->NewArmor()->SetEnabled(new_target_enabled_ui != 0, engine->Data());
+      if (item->itemid != kNewTargetHeadingItem)
+        new_target_ui.angle =
+            item->itemid == kNewTargetResetHeadingItem
+                ? 0
+                : engine->NewArmor()->Settings().angle;
+      new_target_ui.tilt = new_armor_tilt_ui * mjPI / 180;
+      new_target_ui.angular_speed = new_direction_ui ? -new_speed_ui : new_speed_ui;
+      new_target_ui.number = NumberValueFromIndex(new_number_ui);
+      engine->NewArmor()->Configure(new_target_ui, engine->Data());
+      std::snprintf(sim->ui1.sect[new_target_section].item[kNewTargetGeometryItem].multi.name[2],
+                    mjMAXUINAME, "Normal up %.1f deg", new_armor_tilt_ui);
     } else if (item->sectionid == outpost_section && engine->Outpost()) {
       if (item->itemid == kOutpostEnabledItem)
         engine->Outpost()->SetEnabled(outpost_enabled_ui != 0, engine->Data());
@@ -759,6 +837,12 @@ void UpdateViewerInput(mujoco::Simulate* sim) {
                 (unsigned long long)state.rune.plate_hits[2],
                 (unsigned long long)state.rune.plate_hits[3],
                 (unsigned long long)state.rune.plate_hits[4]);
+  auto& new_plates = sim->ui1.sect[stats_section].item[kStatsNewArmorItem].multi;
+  std::snprintf(new_plates.name[0], mjMAXUINAME, "%llu / %llu / %llu / %llu",
+                (unsigned long long)state.new_armor_plate_hits[0],
+                (unsigned long long)state.new_armor_plate_hits[1],
+                (unsigned long long)state.new_armor_plate_hits[2],
+                (unsigned long long)state.new_armor_plate_hits[3]);
   if (sensor) {
     const auto m = sensor->Metrics();
     auto& camera = sim->ui1.sect[performance_section].item[kPerfCameraItem].multi;
@@ -807,7 +891,7 @@ void UpdateViewerInput(mujoco::Simulate* sim) {
   mjui_update(control_section, kControlAnglesItem, &sim->ui1, &sim->uistate,
               &sim->platform_ui->mjr_context());
   for (int i : {kStatsSessionItem, kStatsArmorItem, kStatsPoolItem, kStatsRuneHitsItem,
-                kStatsRuneArmsItem})
+                kStatsRuneArmsItem, kStatsNewArmorItem})
     mjui_update(stats_section, i, &sim->ui1, &sim->uistate, &sim->platform_ui->mjr_context());
   if (state.time < last_sample || state.statistics_epoch != epoch) {
     if (state.time < last_sample && engine->Target()) {
@@ -818,6 +902,15 @@ void UpdateViewerInput(mujoco::Simulate* sim) {
       speed_ui = std::abs(target_ui.angular_speed);
       direction_ui = target_ui.angular_speed < 0 ? 1 : 0;
       mjui_update(target_section, -1, &sim->ui1, &sim->uistate, &sim->platform_ui->mjr_context());
+    }
+    // Viewer reset / history rewind: resync NEW ARMOR widgets with the restored settings.
+    if (state.time < last_sample && engine->NewArmor() && new_target_section >= 0 &&
+        new_target_section < sim->ui1.nsect) {
+      SyncNewTargetUiFromSettings();
+      mjui_update(new_target_section, -1, &sim->ui1, &sim->uistate,
+                  &sim->platform_ui->mjr_context());
+      std::snprintf(sim->ui1.sect[new_target_section].item[kNewTargetGeometryItem].multi.name[2],
+                    mjMAXUINAME, "Normal up %.1f deg", new_armor_tilt_ui);
     }
     // Viewer reset / history rewind: resync the POWER RUNE widgets with the restored settings.
     if (state.time < last_sample && engine->Rune()) {
