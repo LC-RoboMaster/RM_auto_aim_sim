@@ -164,10 +164,29 @@ ARMOR 和 OUTPOST 的混白控件分别位于各自目标组；CAMERA / LIGHT �
 命中统计：rune 命中不计入 `armor_hits`/`hit_rate`/`plate_hits`/`outpost_plate_hits`，由独立的
 `rune_hits`、`rune_rate`、`rune_plate_hits[5]` 与 `/sim/rune_*` 话题发布。详见 `/home/twy/RM_Simulation/RUNE_GUIDE.md`。
 
+## NEW ARMOR (4 PLATES)（2027 点阵屏新四板）
+
+新增独立的第四个靶标模块（`new_armor_*`），对应 2027 点阵屏装甲模块的四板模式；旧 `armor_*` / `outpost_*` / `rune_*` 不受影响。
+`sim.yaml` 与代码缺省均为 `new_armor_enabled: false`，所以默认启动场景不变。外观、尺寸与灯效细节见
+[ARMOR_LAB.md 第 8 节](ARMOR_LAB.md#8-新点阵屏装甲模块new-armor-4-platesrmuc-2027-v110)。
+
+| UI 名称（NEW ARMOR (4 PLATES) 面板） | YAML 参数 | sim.yaml / 代码缺省 | 范围与含义 |
+|---|---|---|---|
+| Enabled | `new_armor_enabled` | `false` / `false` | 启动开关；运行中实时切换（停放场外不可见不碰撞） |
+| Center XYZ [m] | `new_armor_x/y/z` | `-2.0/0.0/0.0`（同左） | 旋转轴基准世界坐标 m；板中心高度 `z + h1/h2` |
+| r1 / r2 [m] | `new_armor_r1/r2` | `0.2` / `0.2` | `[0.08, 5]` m |
+| h1 / h2 [m] | `new_armor_h1/h2` | `0.8` / `0.8` | `[0.08, 5]` m |
+| Color | `new_armor_color` | `blue` / `blue` | `red` / `blue` |
+| Number | `new_armor_number` | `3` / `3` | 机器人编号 `1`（重装）/`3`、`4`（步兵）/`7`（哨兵），四板同号 |
+| Speed [rad/s] + Direction | `new_armor_angular_speed` | `1.65` / `1.65` | 有符号 `[-30, 30]` rad/s |
+| Normal up [deg] | `new_armor_tilt_deg` | `15.0` / `15.0` | `[-60, 60]`°（规则 S124 对应 15°） |
+| LED white mix | `new_armor_light_whiteness` | `0.06` / `0.06` | `[0,1]`；`Restore YAML look` 恢复本组混白 |
+| Heading [rad] | `new_armor_initial_angle` | `0.0` / `0.0` | 初始方位；UI `Heading` 改当前方位，`Reset heading` 归零 |
+
 ## 连续 yaw
 
 默认 `yaw_continuous: true`，AUTO AIM LAB → **Continuous yaw** 可实时切换。连续模式取消 yaw 机械限位，内部角度连续累积；ROS yaw 与 JointState.position 反馈归一化到 [-π,π]，到边界时数值跳变但姿态连续。例如从 +179° 指向 -179°，向正方向转 2°，不会绕回 358°。速度由真实小角增量计算，跨界时没有反馈速度尖峰。输入单位仍是 rad。
 
 `yaw_min` / `yaw_max` 只在 `yaw_continuous: false` 时限制转动，pitch 上下限始终生效。运行中关闭连续模式会将 yaw 映射到等价单圈角并限幅，丢弃当前 yaw 目标；AUTO 下后续命令继续按限位跟踪。
 
-命中统计中的 hits / hit_rate 为四板+前哨站合计（能量机关不计入，单独统计）；`plate_hits[4]` 仅表示四板 ARMOR，`outpost_plate_hits[3]` 表示前哨站，`rune_plate_hits[5]` 表示能量机关五臂。首次接触事件增加 `target_type`（armor/outpost/rune/environment），`armor_index` 是该类目标内部板号（rune 为 −1，用 `rune_index`）。
+命中统计中的 hits / hit_rate 为旧四板+前哨站+新四板合计（能量机关不计入，单独统计）；`plate_hits[4]` 仅表示旧四板 ARMOR，`outpost_plate_hits[3]` 表示前哨站，`new_armor_plate_hits[4]` 表示新四板 NEW ARMOR，`rune_plate_hits[5]` 表示能量机关五臂。首次接触事件 `target_type` 为 `armor / new_armor / outpost / rune / environment`，`armor_index` 是该类目标内部板号（rune 为 −1，用 `rune_index`）。

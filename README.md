@@ -24,6 +24,14 @@
 `yaw_min` / `yaw_max` 仅在连续模式关闭时生效，pitch 仍保留限位。
 参数与 UI 说明见 [CONFIGURATION.md](src/rm_auto_aim_sim/docs/CONFIGURATION.md)。
 
+## 2027 点阵屏新装甲模块（四板）
+
+新增独立靶标模块 **`NEW ARMOR (4 PLATES)`**（右侧面板紧挨旧四板下方）：外观按《RoboMaster 2027 制作规范手册 V1.1.0（20261230）》
+图 3-16 尺寸与附录 3 灯效建模（135×125 mm 倒角主体、141 mm 侧耳宽、136 mm 含顶卡扣总高、外圈 64 颗点阵灯环 + 编号 `1/3/4/7` 点阵数字）。
+运动、倾角、碰撞薄盒尺寸与旧四板一致，并支持 `Number`（1/3/4/7）与红/蓝颜色实时切换。旧四板、前哨站、能量机关保持不变。
+`new_armor_enabled` 默认 `false`（启动场景不变）；在右侧面板勾选 `Enabled` 即可开启（建议同时取消旧 `ARMOR` 的 `Enabled` 以免同位置重叠）。
+详见 [ARMOR_LAB.md 第 8 节](src/rm_auto_aim_sim/docs/ARMOR_LAB.md)。
+
 ## v0.2：RMUC 场地、旋转装甲目标与测试面板
 
 新增四板靶标（r1/r2、h1/h2、XYZ、15° 上倾、红蓝切换、可调正反转）、
