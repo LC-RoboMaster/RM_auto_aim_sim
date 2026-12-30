@@ -151,6 +151,19 @@ void Config::Validate() const {
   require(rune_seed >= 0, "rune_seed must be >= 0");
   require(rune_activation_count >= 0 && rune_activation_count <= 2,
           "rune_activation_count must be in [0,2]");
+  require(new_armor_color == "red" || new_armor_color == "blue", "new_armor_color: red or blue");
+  require(new_armor_number == 1 || new_armor_number == 3 || new_armor_number == 4 || new_armor_number == 7,
+          "new_armor_number: 1, 3, 4 or 7");
+  require(std::isfinite(new_armor_r1) && std::isfinite(new_armor_r2) &&
+              new_armor_r1 >= .08 && new_armor_r1 <= 5 && new_armor_r2 >= .08 && new_armor_r2 <= 5 &&
+              std::isfinite(new_armor_h1) && std::isfinite(new_armor_h2) &&
+              new_armor_h1 >= .08 && new_armor_h1 <= 5 && new_armor_h2 >= .08 && new_armor_h2 <= 5 &&
+              std::isfinite(new_armor_x) && std::isfinite(new_armor_y) && std::isfinite(new_armor_z) &&
+              std::isfinite(new_armor_angular_speed) && std::abs(new_armor_angular_speed) <= 30 &&
+              std::isfinite(new_armor_initial_angle) && std::isfinite(new_armor_tilt_deg) &&
+              std::abs(new_armor_tilt_deg) <= 60 && std::isfinite(new_armor_light_whiteness) &&
+              new_armor_light_whiteness >= 0 && new_armor_light_whiteness <= 1,
+          "New armor parameters invalid");
   std::set<std::string> frames;
   for (const auto& frame : {frame_world, frame_base, frame_yaw, frame_pitch, frame_camera,
                             frame_camera_optical, frame_muzzle}) {

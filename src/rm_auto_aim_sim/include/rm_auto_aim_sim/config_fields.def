@@ -138,3 +138,21 @@ AIM_PARAMETER(double, rune_failed_hold, 1.5)
 AIM_PARAMETER(bool, rune_wrong_hit_fails, false)
 AIM_PARAMETER(int, rune_seed, 1)
 AIM_PARAMETER(int, rune_activation_count, 0)
+
+// New RM 2027 dot-matrix four-plate armor module (official V1.1.0 20261230 Fig. 3-16 and Appendix 3).
+// Same four-plate kinematics and hitbox size as legacy armor_*, independent enable switch and
+// robot number (1 heavy, 3/4 infantry, 7 sentry). Code fallback is disabled so legacy YAML is unchanged.
+AIM_PARAMETER(bool, new_armor_enabled, false)
+AIM_PARAMETER(double, new_armor_x, -2.0)
+AIM_PARAMETER(double, new_armor_y, 0.0)
+AIM_PARAMETER(double, new_armor_z, 0.0)
+AIM_PARAMETER(double, new_armor_r1, 0.2)
+AIM_PARAMETER(double, new_armor_r2, 0.2)
+AIM_PARAMETER(double, new_armor_h1, 0.8)
+AIM_PARAMETER(double, new_armor_h2, 0.8)
+AIM_PARAMETER(double, new_armor_tilt_deg, 15.0)
+AIM_PARAMETER(double, new_armor_angular_speed, 1.65)
+AIM_PARAMETER(double, new_armor_initial_angle, 0.0)
+AIM_PARAMETER(std::string, new_armor_color, "blue")
+AIM_PARAMETER(double, new_armor_light_whiteness, 0.06)
+AIM_PARAMETER(int, new_armor_number, 3)

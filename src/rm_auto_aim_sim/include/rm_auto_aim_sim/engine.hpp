@@ -6,6 +6,7 @@
 
 #include "rm_auto_aim_sim/camera_model.hpp"
 #include "rm_auto_aim_sim/config.hpp"
+#include "rm_auto_aim_sim/new_armor.hpp"
 #include "rm_auto_aim_sim/projectile_pool.hpp"
 #include "rm_auto_aim_sim/rune.hpp"
 #include "rm_auto_aim_sim/target.hpp"
@@ -64,6 +65,7 @@ class Engine {
   int CameraId() const { return camera_id_; }
   ArmorTarget* Target() { return target_.get(); }
   ArmorTarget* Outpost() { return outpost_.get(); }
+  NewArmorTarget* NewArmor() { return new_armor_.get(); }
   RuneTarget* Rune() { return rune_.get(); }
   void SetYawContinuous(bool enabled);
   bool YawContinuous() const { return yaw_continuous_; }
@@ -84,6 +86,7 @@ class Engine {
   mjData* data_ = nullptr;
   std::unique_ptr<ProjectilePool> pool_;
   std::unique_ptr<ArmorTarget> target_, outpost_;
+  std::unique_ptr<NewArmorTarget> new_armor_;
   std::unique_ptr<RuneTarget> rune_;
   bool yaw_continuous_ = true;
   std::unique_ptr<EnvironmentAppearance> environment_;

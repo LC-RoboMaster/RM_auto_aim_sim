@@ -210,6 +210,10 @@ Engine::Engine(Config config) : config_(std::move(config)) {
       outpost_ = std::make_unique<ArmorTarget>(config_, model_, true);
       outpost_->SetEnabled(config_.outpost_enabled, data_);
     }
+    if (mj_name2id(model_, mjOBJ_BODY, "new_armor_center") >= 0) {
+      new_armor_ = std::make_unique<NewArmorTarget>(config_, model_);
+      new_armor_->SetEnabled(config_.new_armor_enabled, data_);
+    }
     // Route rune projectile contacts to RuneTarget in the same physics step, so the hit
     // feedback (lights, timers, ring score) is applied before the next step.
     pool_->SetHitCallback([this](HitEvent& event) {
@@ -246,7 +250,15 @@ void Engine::Reset() {
   pool_->Reset(data_);
   if (target_) target_->Reset(data_);
   if (outpost_) outpost_->Reset(data_);
+  if (new_armor_) new_armor_->Reset(data_);
   if (rune_) rune_->Reset(data_);
+  // Configure() calls mj_setConst(), which resets data->qpos back to model qpos0 for hinge
+  // joints. Re-apply every module's pose so no earlier module loses its initial angle when
+  // multiple modules are Reset() in sequence (e.g. target -> outpost -> new_armor).
+  if (target_) target_->Apply(data_);
+  if (outpost_) outpost_->Apply(data_);
+  if (new_armor_) new_armor_->Apply(data_);
+  if (rune_) rune_->Apply(data_);
   pitch_ = target_pitch_ =
       std::clamp(data_->qpos[pitch_qpos_], config_.pitch_min, config_.pitch_max);
   yaw_ = target_yaw_ = yaw_continuous_ ? data_->qpos[yaw_qpos_]
@@ -381,6 +393,7 @@ void Engine::Step() {
   pool_->BeforeStep(data_);
   if (target_) target_->Apply(data_);
   if (outpost_) outpost_->Apply(data_);
+  if (new_armor_) new_armor_->Apply(data_);
   if (rune_) rune_->Apply(data_);
   ApplyGimbalPose();
   // Only the muzzle pose is needed before mj_step, which evaluates full
@@ -398,6 +411,7 @@ void Engine::Step() {
   pool_->AfterStep(data_);
   if (target_) target_->Advance(dt, data_);
   if (outpost_) outpost_->Advance(dt, data_);
+  if (new_armor_) new_armor_->Advance(dt, data_);
   if (rune_) rune_->Advance(dt, data_);
   ApplyGimbalPose();
   mj_forward(model_, data_);  // Recompute poses at the published timestamp, not the previous step.
@@ -475,12 +489,14 @@ StateFrame Engine::State(const mjData* source) const {
   frame.armor_hits = pool_->ArmorHits();
   frame.plate_hits = pool_->PlateHits();
   frame.outpost_plate_hits = pool_->OutpostPlateHits();
+  frame.new_armor_plate_hits = pool_->NewArmorPlateHits();
   frame.statistics_epoch = pool_->StatisticsEpoch();
   frame.hit_rate = frame.statistics_shots ? double(frame.armor_hits) / frame.statistics_shots : 0;
   // Module switches, so the bridge can publish them for the auto-aim pipeline.
   frame.armor_enabled = target_ && target_->Enabled();
   frame.outpost_enabled = outpost_ && outpost_->Enabled();
   frame.rune_enabled = rune_ && rune_->Enabled();
+  frame.new_armor_enabled = new_armor_ && new_armor_->Enabled();
   if (rune_) frame.rune = rune_->Snapshot(source);
   frame.base = BodyPose(source, base_id_);
   frame.yaw_link = BodyPose(source, yaw_id_);
